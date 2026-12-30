@@ -329,6 +329,7 @@ public final class MainActivity extends AppCompatActivity {
 
         LinearLayout col = new LinearLayout(this);
         col.setOrientation(LinearLayout.VERTICAL);
+        col.setClipChildren(false);
         col.setLayoutParams(new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
         col.setFitsSystemWindows(true);
         col.setClipChildren(false);
@@ -429,7 +430,8 @@ public final class MainActivity extends AppCompatActivity {
         ImageButton btnHistory = iconButton(R.drawable.ic_history);
         btnHistory.setContentDescription(getString(R.string.action_history));
         btnHistory.setOnClickListener(v -> historyLauncher.launch(new Intent(this, HistoryActivity.class)));
-        bar.addView(btnHistory);
+        bar.addView(btnHistory, 0);
+        bar.setLayoutDirection(View.LAYOUT_DIRECTION_LTR);
 
         final ImageButton btnMore = iconButton(R.drawable.ic_more);
         btnMore.setContentDescription(getString(R.string.action_more));
@@ -899,6 +901,10 @@ public final class MainActivity extends AppCompatActivity {
             int style = styleFor(k);
             final Button b = Ui.key(this, k, style, w, gapDp);
             Ui.styleKey(b, style, compact);
+            if (compact && style == R.style.KeyFunction && !k.equals("DEL") && !k.equals("AC") && !k.equals("%") && !k.equals("\u00b1")) {
+                b.setBackgroundResource(R.drawable.key_sci_bg);
+            }
+            if (k.equals("\u00b1")) b.setBackgroundResource(R.drawable.key_digit_bg);
             decorateKey(b, k, w, compact);
             b.setOnClickListener(v -> { vibrate(b); handler.onKey(k, b); });
             if (k.equals("DEL")) {
@@ -962,18 +968,19 @@ public final class MainActivity extends AppCompatActivity {
     private View buildBasicKeypad() {
         LinearLayout col = new LinearLayout(this);
         col.setOrientation(LinearLayout.VERTICAL);
+        col.setClipChildren(false);
         col.setLayoutParams(panelLp());
         col.setVisibility(View.GONE);
 
         String[][] rows = {
-                {"AC", "\u00b1", "%", "\u00f7"},
+                {"DEL", "AC", "%", "\u00f7"},
                 {"7", "8", "9", "\u00d7"},
                 {"4", "5", "6", "\u2212"},
                 {"1", "2", "3", "+"},
         };
         KeyHandler h = (k, b) -> handleBasicKey(k);
         for (String[] r : rows) addKeys(col, r, null, 1f, false, 6, null, h);
-        addKeys(col, new String[]{"0", ".", "="}, new float[]{2f, 1f, 1f}, 1f, false, 6, null, h);
+        addKeys(col, new String[]{"\u00b1", "0", ".", "="}, null, 1f, false, 6, null, h);
         return col;
     }
 
@@ -1007,24 +1014,31 @@ public final class MainActivity extends AppCompatActivity {
     private View buildSciKeypad() {
         LinearLayout col = new LinearLayout(this);
         col.setOrientation(LinearLayout.VERTICAL);
+        col.setClipChildren(false);
         col.setLayoutParams(panelLp());
         col.setVisibility(View.GONE);
 
         KeyHandler h = (k, b) -> handleSciKey(k);
-        addKeys(col, new String[]{"sin", "cos", "tan", "log", "ln"}, null, 0.85f, true, 4, sciKeys, h);
-        addKeys(col, new String[]{"x\u00b2", "\u221a", "x\u02b8", "\u02e3\u221ay", "n!"}, null, 0.85f, true, 4, sciKeys, h);
-        addKeys(col, new String[]{"(", ")", "\u03c0", "e", "1/x"}, null, 0.85f, true, 4, sciKeys, h);
-        addKeys(col, new String[]{"\u221b", "%", "nPr", "nCr", "\u00b1"}, null, 0.85f, true, 4, sciKeys, h);
-        addKeys(col, new String[]{"MC", "MR", "M+", "M\u2212", "Ans"}, null, 0.85f, true, 4, sciKeys, h);
+        String[][] science = {
+                {"(", ")", "MC", "M+", "M\u2212", "MR"},
+                {"2nd", "x\u00b2", "x\u00b3", "x\u02b8", "e\u02e3", "10\u02e3"},
+                {"1/x", "\u221a", "\u221b", "\u02e3\u221ay", "ln", "log"},
+                {"n!", "sin", "cos", "tan", "e", "EXP"},
+                {"Rand", "sinh", "cosh", "tanh", "\u03c0", "Rad"},
+        };
+        for (String[] r : science) addKeys(col, r, null, 0.82f, true, 4, sciKeys, h);
 
-        View gap = new View(this);
-        gap.setLayoutParams(new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(6)));
-        col.addView(gap);
-
-        addKeys(col, new String[]{"7", "8", "9", "DEL", "AC"}, null, 1f, true, 4, null, h);
-        addKeys(col, new String[]{"4", "5", "6", "\u00d7", "\u00f7"}, null, 1f, true, 4, null, h);
-        addKeys(col, new String[]{"1", "2", "3", "+", "\u2212"}, null, 1f, true, 4, null, h);
-        addKeys(col, new String[]{"0", ".", "EXP", "e\u02e3", "="}, null, 1f, true, 4, sciKeys, h);
+        String[][] pad = {
+                {"DEL", "AC", "%", "\u00f7"},
+                {"7", "8", "9", "\u00d7"},
+                {"4", "5", "6", "\u2212"},
+                {"1", "2", "3", "+"},
+                {"\u00b1", "0", ".", "="},
+        };
+        for (String[] r : pad) addKeys(col, r, null, 1f, true, 4, sciKeys, h);
+        String[][] labels = {{"MC", "mc"}, {"M+", "m+"}, {"M\u2212", "m-"}, {"MR", "mr"}, {"\u221a", "\u00b2\u221a"},
+                {"\u221b", "\u00b3\u221a"}, {"log", "log\u2081\u2080"}, {"n!", "x!"}, {"EXP", "EE"}};
+        for (String[] l : labels) setSciLabel(l[0], l[1]);
         return col;
     }
 
@@ -1036,6 +1050,18 @@ public final class MainActivity extends AppCompatActivity {
             case "=": onEquals(); return;
             case "\u00b1": negate(); return;
             case "EXP": insert("E"); return;
+            case "2nd": shiftOn = !shiftOn; refreshIndicators(); return;
+            case "Rad": tvAngle.performClick(); return;
+            case "x\u00b3": insert("\u00b3"); return;
+            case "10\u02e3": insert("10^("); return;
+            case "sinh": case "cosh": case "tanh": insert((shiftOn ? "a" : "") + key + "("); consumeShift(true); return;
+            case "Rand": {
+                String value = String.format(java.util.Locale.ROOT, "%.6f", Math.random());
+                boolean joined = !lastWasResult && !currentExpr.isEmpty()
+                        && "0123456789.)".indexOf(currentExpr.charAt(currentExpr.length() - 1)) >= 0;
+                insert(joined ? "\u00d7" + value : value);
+                return;
+            }
             case "e\u02e3": insert("e^("); return;
             case "n!": insert("!"); return;
             case "x\u00b2": insert(shiftOn ? "\u00b3" : "\u00b2"); consumeShift(false); return;
@@ -1078,13 +1104,10 @@ public final class MainActivity extends AppCompatActivity {
     }
 
     private void refreshShiftLabels() {
-        setSciLabel("sin", hypOn ? (shiftOn ? "asinh" : "sinh") : (shiftOn ? "sin\u207b\u00b9" : "sin"));
-        setSciLabel("cos", hypOn ? (shiftOn ? "acosh" : "cosh") : (shiftOn ? "cos\u207b\u00b9" : "cos"));
-        setSciLabel("tan", hypOn ? (shiftOn ? "atanh" : "tanh") : (shiftOn ? "tan\u207b\u00b9" : "tan"));
-        setSciLabel("log", shiftOn ? "10\u02e3" : "log");
-        setSciLabel("ln", shiftOn ? "e\u02e3" : "ln");
-        setSciLabel("x\u00b2", shiftOn ? "x\u00b3" : "x\u00b2");
-        setSciLabel("\u221a", shiftOn ? "\u221b" : "\u221a");
+        for (String f : new String[]{"sin", "cos", "tan", "sinh", "cosh", "tanh"}) {
+            setSciLabel(f, shiftOn ? f + "\u207b\u00b9" : f);
+        }
+        setSciLabel("Rad", tvAngle.getText().toString());
     }
 
     private void setSciLabel(String key, String text) {
@@ -1121,6 +1144,7 @@ public final class MainActivity extends AppCompatActivity {
     private View buildAdvKeypad() {
         LinearLayout col = new LinearLayout(this);
         col.setOrientation(LinearLayout.VERTICAL);
+        col.setClipChildren(false);
         col.setLayoutParams(panelLp());
         col.setVisibility(View.GONE);
 
@@ -1389,6 +1413,7 @@ public final class MainActivity extends AppCompatActivity {
     private void updateAngleLabel() {
         String label = angleMode == Expr.DEG ? getString(R.string.deg) : angleMode == Expr.RAD ? getString(R.string.rad) : getString(R.string.grad);
         tvAngle.setText(label);
+        setSciLabel("Rad", label);
     }
 
     // ---------- tabs ----------
@@ -1444,6 +1469,7 @@ public final class MainActivity extends AppCompatActivity {
     private View buildProgPanel() {
         LinearLayout col = new LinearLayout(this);
         col.setOrientation(LinearLayout.VERTICAL);
+        col.setClipChildren(false);
         col.setLayoutParams(panelLp());
         col.setVisibility(View.GONE);
 
@@ -1730,6 +1756,7 @@ public final class MainActivity extends AppCompatActivity {
     private View buildConvPanel() {
         LinearLayout col = new LinearLayout(this);
         col.setOrientation(LinearLayout.VERTICAL);
+        col.setClipChildren(false);
         col.setLayoutParams(panelLp());
         col.setVisibility(View.GONE);
 

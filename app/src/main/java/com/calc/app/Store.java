@@ -94,7 +94,16 @@ public final class Store {
 
     public String getOnlineProvider() { return prefs.getString(K_ON_PROVIDER, "groq"); }
     public String getOnlineKey() { return secure.getString(K_ON_KEY, ""); }
-    public String getOnlineModel() { return prefs.getString(K_ON_MODEL, ""); }
+    public String getOnlineModel() {
+        String model = prefs.getString(K_ON_MODEL, "");
+        switch (model) {
+            case "llama-3.1-8b-instant":
+            case "llama-3.3-70b-versatile": return "openai/gpt-oss-20b";
+            case "gemini-2.5-flash": return "gemini-3.5-flash-lite";
+            case "meta-llama/llama-3.3-70b-instruct:free": return "openrouter/free";
+            default: return model;
+        }
+    }
     public String getOnlineUrl() { return prefs.getString(K_ON_URL, ""); }
     public void setOnline(String provider, String key, String model, String url) {
         secure.edit().putString(K_ON_KEY, key).apply();

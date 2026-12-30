@@ -271,6 +271,13 @@ public final class AiActivity extends AppCompatActivity {
 
         btnNew = headerAction(getString(R.string.ai_new_chat));
         btnNew.setOnClickListener(v -> newChat());
+        TextView learned = new TextView(this);
+        learned.setText(R.string.learn_title);
+        learned.setTextSize(14);
+        learned.setTextColor(c(R.attr.cAccentText));
+        learned.setPadding(dp(8), dp(8), dp(8), dp(8));
+        learned.setOnClickListener(v -> startActivity(new android.content.Intent(this, LearnActivity.class)));
+        bar.addView(learned);
         bar.addView(btnNew);
         btnMenu = headerAction("⋮");
         btnMenu.setTextSize(20);
@@ -1197,11 +1204,18 @@ public final class AiActivity extends AppCompatActivity {
         final LocalLlm llm = LocalLlm.get();
         replyArabic = arabicReply(problem);
         beginSolveUi();
+        final String smart = Smart.solve(problem, replyArabic);
+        if (smart != null) {
+            showSolution(smart);
+            addDetailAction(problem, smart);
+            return;
+        }
         final Cmd cmd = Router.understand(problem);
         if (cmd != null) {
             runSolver(cmd);
             return;
         }
+        if (!engineOnline() && showLearned(problem)) return;
         if (engineOnline()) {
             translateOnline(problem);
             return;
@@ -1228,10 +1242,12 @@ public final class AiActivity extends AppCompatActivity {
         io.execute(() -> {
             String text = null;
             String err = null;
+            String line = null;
             try {
                 String reply = online.chat(url, key, model, translate, problem, 120);
                 Cmd c = Router.fromModelLine(clean(reply));
                 if (c != null) {
+                    line = clean(reply);
                     try {
                         text = Renderer.render(SolverEngine.run(c), solverMsgs, replyArabic);
                     } catch (Throwable t) {
@@ -1246,8 +1262,15 @@ public final class AiActivity extends AppCompatActivity {
             }
             final String shown = text;
             final String failure = err;
+            final String command = line;
             runOnUiThread(() -> {
                 onlineBusy = false;
+                if (failure != null && !userStopped && showLearned(problem)) return;
+                if (failure == null && !userStopped && shown != null
+                        && !shown.equals(solverMsgs.get("cant_understand"))
+                        && !shown.equals(solverMsgs.get("err_unsupported"))) {
+                    Learn.add(this, problem, shown, command);
+                }
                 if (userStopped) {
                     showSolution(getString(R.string.ai_empty_reply));
                 } else if (failure != null) {
@@ -1293,6 +1316,46 @@ public final class AiActivity extends AppCompatActivity {
         });
     }
 
+    private void addDetailAction(final String problem, final String solved) {
+        if (!engineAny() || activeBubble == null) return;
+        final TextView detail = new TextView(this);
+        detail.setText(R.string.ai_explain_steps);
+        detail.setTextSize(14);
+        detail.setTextColor(c(R.attr.cAccentText));
+        detail.setPaddingRelative(0, dp(4), dp(12), dp(4));
+        final LinearLayout bubble = activeBubble;
+        detail.setOnClickListener(v -> {
+            if (LocalLlm.get().isBusy() || working || onlineBusy) return;
+            bubble.removeView(v);
+            addAiBubble(null, false);
+            String answer = solved.substring(solved.lastIndexOf('\n') + 1);
+            startAsk(problem + "\n" + solved, answer);
+        });
+        bubble.addView(detail);
+    }
+
+    private boolean showLearned(String problem) {
+        Learn.Match match = Learn.find(this, problem);
+        if (match == null) return false;
+        String source = match.item.optString("q");
+        String text = null;
+        if (match.command != null) {
+            Cmd cmd = Router.fromModelLine(match.command);
+            if (cmd != null) {
+                Solution solved = SolverEngine.run(cmd);
+                if (!solved.failed) {
+                    text = getString(R.string.learn_applied, source) + "\n\n" + Renderer.render(solved, solverMsgs, replyArabic);
+                }
+            }
+        }
+        if (text == null) {
+            text = getString(match.exact ? R.string.learn_saved : R.string.learn_similar, source)
+                    + "\n\n" + match.item.optString("a");
+        }
+        showSolution(text);
+        return true;
+    }
+
     private void runSolver(final Cmd cmd) {
         working = true;
         final boolean arabic = replyArabic;
@@ -1305,7 +1368,10 @@ public final class AiActivity extends AppCompatActivity {
                 text = solverMsgs.get("err_unsupported");
             }
             final String shown = text;
-            runOnUiThread(() -> showSolution(shown));
+            runOnUiThread(() -> {
+                showSolution(shown);
+                addDetailAction(cmd.raw, shown);
+            });
         });
     }
 

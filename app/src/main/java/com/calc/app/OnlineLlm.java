@@ -14,9 +14,9 @@ import java.nio.charset.StandardCharsets;
 public final class OnlineLlm {
 
     public static final String[][] PRESETS = {
-            {"groq", "Groq", "https://api.groq.com/openai/v1/chat/completions", "llama-3.1-8b-instant", "https://console.groq.com/keys"},
-            {"gemini", "Gemini", "https://generativelanguage.googleapis.com/v1beta/openai/chat/completions", "gemini-2.5-flash", "https://aistudio.google.com/apikey"},
-            {"openrouter", "OpenRouter", "https://openrouter.ai/api/v1/chat/completions", "meta-llama/llama-3.3-70b-instruct:free", "https://openrouter.ai/keys"},
+            {"groq", "Groq", "https://api.groq.com/openai/v1/chat/completions", "openai/gpt-oss-20b", "https://console.groq.com/keys"},
+            {"gemini", "Gemini", "https://generativelanguage.googleapis.com/v1beta/openai/chat/completions", "gemini-3.5-flash-lite", "https://aistudio.google.com/apikey"},
+            {"openrouter", "OpenRouter", "https://openrouter.ai/api/v1/chat/completions", "openrouter/free", "https://openrouter.ai/keys"},
             {"custom", "Custom", "", "", ""}
     };
 
@@ -45,7 +45,8 @@ public final class OnlineLlm {
             body.put("model", model);
             body.put("messages", msgs);
             body.put("temperature", 0.1);
-            body.put("max_tokens", maxTokens);
+            body.put("max_tokens", maxTokens + 1200);
+            if (url.contains("api.groq.com") && model.startsWith("openai/gpt-oss")) body.put("reasoning_effort", "low");
             bytes = body.toString().getBytes(StandardCharsets.UTF_8);
         } catch (org.json.JSONException e) {
             throw new IOException(e.getMessage());

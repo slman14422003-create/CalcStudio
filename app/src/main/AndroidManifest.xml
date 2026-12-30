@@ -17,6 +17,7 @@
         android:dataExtractionRules="@xml/data_extraction_rules"
         android:fullBackupContent="@xml/backup_rules">
 
+        <activity android:name=".LearnActivity" android:exported="false" />
         <activity
             android:name=".MainActivity"
             android:exported="true"

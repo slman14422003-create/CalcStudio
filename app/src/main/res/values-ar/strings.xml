@@ -108,7 +108,7 @@
     <string name="ai_heavy_warning">قد يكون هذا النموذج ثقيلاً على جهازك</string>
     <string name="ai_prompt_question">أجب بالعربية فقط ولا تكتب أي كلمة إنجليزية.\nالسؤال: %1$s</string>
     <string name="ai_prompt_verified">\nالنتيجة المؤكدة: %1$s</string>
-    <string name="ai_prompt_tail">\nاشرح بخطوات قصيرة بالعربية، واختم بسطر: الجواب: %1$s</string>
+    <string name="ai_prompt_tail">\nاشرح بالتفصيل بالعربية خطوة خطوة، واذكر القانون وسبب كل خطوة، واختم بسطر: الجواب: %1$s</string>
     <string name="ai_tool_result">نتيجة الأداة: %1$s = %2$s. أكمل الحل بهذه القيمة ولا تعد حسابها.</string>
     <string name="ai_tool_failed">تعذر على الأداة حساب %1$s. أكمل بدونها.</string>
 
@@ -338,4 +338,10 @@
     <string name="ai_engine_builtin">الحلّال المدمج · يعمل بدون إنترنت</string>
     <string name="ai_engine_online">أونلاين · %1$s · %2$s</string>
     <string name="ai_need_engine">تلميح: للأسئلة المكتوبة بحرية، فعّل المساعد الأونلاين أو أضف نموذجًا محليًا من قائمة ⋮.</string>
+    <string name="learn_title">التعلّم الذاتي</string>
+    <string name="learn_save">حفظ</string>
+    <string name="learn_delete">حذف</string>
+    <string name="learn_applied">حسبتها على طريقة مسألة محفوظة: %1$s</string>
+    <string name="learn_saved">حل محفوظ للسؤال: %1$s</string>
+    <string name="learn_similar">مسألة محفوظة مشابهة بأرقام مختلفة، فانتبه: %1$s</string>
 </resources>

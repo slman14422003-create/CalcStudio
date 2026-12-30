@@ -18,14 +18,14 @@
     <color name="neutral_soft">#2C2C2E</color>
     <color name="ripple">#1EFFFFFF</color>
     <color name="ripple_on_accent">#26000000</color>
-    <color name="key_digit">#333333</color>
-    <color name="key_digit_pressed">#737373</color>
+    <color name="key_digit">#33FFFFFF</color>
+    <color name="key_digit_pressed">#73FFFFFF</color>
     <color name="key_digit_text">#FFFFFF</color>
-    <color name="key_function">#A5A5A5</color>
-    <color name="key_function_pressed">#D9D9D9</color>
-    <color name="key_function_text">#000000</color>
-    <color name="key_operator">#FF9F0A</color>
-    <color name="key_operator_pressed">#FFC77D</color>
+    <color name="key_function">#5EFFFFFF</color>
+    <color name="key_function_pressed">#99FFFFFF</color>
+    <color name="key_function_text">#FFFFFF</color>
+    <color name="key_operator">#FF9200</color>
+    <color name="key_operator_pressed">#FFC266</color>
     <color name="key_operator_text">#FFFFFF</color>
     <color name="key_op_active_bg">#FFFFFF</color>
     <color name="key_op_active_text">#FF9F0A</color>
@@ -53,4 +53,6 @@
     <color name="ic_launcher_bg">#000000</color>
     <color name="on_accent">#FFFFFF</color>
     <color name="splash_bg">#FF000000</color>
+    <color name="key_sci">#22FFFFFF</color>
+    <color name="key_sci_pressed">#5EFFFFFF</color>
 </resources>

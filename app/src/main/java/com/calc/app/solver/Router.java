@@ -377,7 +377,7 @@ public final class Router {
 
     public static Cmd fromModelLine(String line) {
         if (line == null) return null;
-        Pattern opPat = Pattern.compile("(?i)\\b(DIFF|INT|DINT|SOLVE|SYSTEM|LIMIT|DET|INV|TRANS|RANK|EIGEN|MMUL|MADD|MSUB|STATS|REG|NCR|NPR|FACT|NORMAL|BINOM|SIMPLIFY|EXPAND|FACTOR|ODE2)\\s*\\|");
+        Pattern opPat = Pattern.compile("(?i)\\b(DIFF|INT|DINT|SOLVE|SYSTEM|LIMIT|DET|INV|TRANS|RANK|EIGEN|MMUL|MADD|MSUB|STATS|REG|NCR|NPR|FACT|NORMAL|BINOM|ARITH|SIMPLIFY|EXPAND|FACTOR|ODE2)\\s*\\|");
         String first = null;
         for (String l : line.split("\\n")) {
             Matcher m = opPat.matcher(l.replace("`", ""));
@@ -399,6 +399,7 @@ public final class Router {
             case "STATS": c.list.add(at(p, 1)); break;
             case "REG": c.list.add(at(p, 1)); c.list.add(at(p, 2)); break;
             case "NCR": case "NPR": case "FACT": case "ODE2": case "NORMAL": case "BINOM": for (int i = 1; i < p.length; i++) c.nums.add(p[i]); break;
+            case "ARITH": c.expr = at(p, 1); c.raw = c.expr; break;
             case "SIMPLIFY": case "EXPAND": case "FACTOR": c.expr = at(p, 1); break;
             default: return null;
         }

@@ -42,6 +42,8 @@ public final class Ui {
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT, 0, weight);
         l.setLayoutParams(lp);
+        l.setClipChildren(false);
+        l.setClipToPadding(false);
         return l;
     }
 
@@ -63,6 +65,8 @@ public final class Ui {
         b.setMinHeight(0);
         b.setMinimumWidth(0);
         b.setMinimumHeight(0);
+        b.setForeground(new GlassRim(c.getResources().getDisplayMetrics().density));
+        b.setOnTouchListener(new ElasticPress());
         return b;
     }
 
