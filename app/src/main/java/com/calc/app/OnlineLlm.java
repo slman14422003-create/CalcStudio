@@ -36,6 +36,18 @@ public final class OnlineLlm {
     }
 
     public String chat(String url, String key, String model, String system, String user, int maxTokens) throws IOException {
+        try {
+            return once(url, key, model, system, user, maxTokens);
+        } catch (IOException e) {
+            String m = String.valueOf(e.getMessage());
+            if (!m.startsWith("HTTP 429") && !m.startsWith("HTTP 5")) throw e;
+            android.os.SystemClock.sleep(2000);
+            return once(url, key, model, system, user, maxTokens);
+        }
+    }
+
+    private String once(String url, String key, String model, String system, String user, int maxTokens) throws IOException {
+        if (!url.startsWith("https://")) throw new IOException("HTTPS URL required");
         byte[] bytes;
         try {
             JSONArray msgs = new JSONArray();
@@ -55,6 +67,7 @@ public final class OnlineLlm {
         conn = c;
         try {
             c.setRequestMethod("POST");
+            c.setInstanceFollowRedirects(false);
             c.setConnectTimeout(15000);
             c.setReadTimeout(60000);
             c.setDoOutput(true);

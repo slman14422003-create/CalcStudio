@@ -386,7 +386,48 @@ public final class AiActivity extends AppCompatActivity {
         chatList.setOrientation(LinearLayout.VERTICAL);
         chatList.setPadding(dp(14), dp(8), dp(14), dp(12));
         scroll.addView(chatList, new ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        LinearLayout tabs = new LinearLayout(this);
+        tabs.setPadding(dp(12), dp(4), dp(12), dp(4));
+        boolean ar = getResources().getConfiguration().getLocales().get(0).getLanguage().equals("ar");
+        String[] names = ar ? new String[]{"ذكاء محلي", "ذكاء الإنترنت"} : new String[]{"On device", "Online"};
+        final TextView[] tab = new TextView[2];
+        final LinearLayout[] lists = {chatList, new LinearLayout(this)};
+        lists[1].setOrientation(LinearLayout.VERTICAL);
+        lists[1].setPadding(dp(14), dp(8), dp(14), dp(12));
+        final int start = store.getAiEngine() == Store.ENGINE_ONLINE ? 1 : 0;
+        for (int i = 0; i < 2; i++) {
+            final int n = i;
+            tab[i] = new TextView(this);
+            tab[i].setText(names[i]);
+            tab[i].setGravity(Gravity.CENTER);
+            tab[i].setTextColor(c(R.attr.cTextPrimary));
+            tab[i].setBackground(Ui.round(c(R.attr.cSurface), dp(20), c(R.attr.cStrokeSoft), dp(1)));
+            tab[i].setAlpha(i == start ? 1f : 0.45f);
+            tab[i].setOnClickListener(v -> {
+                if (working || onlineBusy || LocalLlm.get().isBusy()) return;
+                store.setAiEngine(n == 1 ? Store.ENGINE_ONLINE : Store.ENGINE_LOCAL);
+                for (int k = 0; k < 2; k++) tab[k].setAlpha(k == n ? 1f : 0.45f);
+                chatList = lists[n];
+                scroll.removeAllViews();
+                scroll.addView(chatList, new ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+                if (chatList.getChildCount() == 0) {
+                    if (emptyState.getParent() != null) ((ViewGroup) emptyState.getParent()).removeView(emptyState);
+                    chatList.addView(emptyState);
+                }
+                refreshState();
+                if (n == 1 && !engineOnline()) showOnlineDialog();
+            });
+            LinearLayout.LayoutParams t = new LinearLayout.LayoutParams(0, dp(40), 1f);
+            t.setMargins(dp(4), 0, dp(4), 0);
+            tabs.addView(tab[i], t);
+        }
+        chatArea.addView(tabs);
         chatArea.addView(scroll);
+        if (start == 1) {
+            scroll.removeAllViews();
+            chatList = lists[1];
+            scroll.addView(chatList, new ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        }
 
         emptyState = buildEmptyState();
         chatList.addView(emptyState);
@@ -627,6 +668,12 @@ public final class AiActivity extends AppCompatActivity {
                 .setNegativeButton(android.R.string.cancel, null)
                 .create();
         dialog.show();
+        if (android.os.Build.VERSION.SDK_INT >= 31 && dialog.getWindow() != null) {
+            dialog.getWindow().addFlags(android.view.WindowManager.LayoutParams.FLAG_BLUR_BEHIND);
+            android.view.WindowManager.LayoutParams wl = dialog.getWindow().getAttributes();
+            wl.setBlurBehindRadius(dp(24));
+            dialog.getWindow().setAttributes(wl);
+        }
         dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(v -> {
             String key = etKey.getText().toString().trim();
             String model = etModel.getText().toString().trim();
@@ -1135,7 +1182,12 @@ public final class AiActivity extends AppCompatActivity {
             Toast.makeText(this, R.string.ai_empty_problem, Toast.LENGTH_SHORT).show();
             return;
         }
-        final String exact = exactResult(problem);
+        boolean wantsOnline = store.getAiEngine() == Store.ENGINE_ONLINE;
+        if (wantsOnline && !engineOnline()) {
+            showOnlineDialog();
+            return;
+        }
+        final String exact = wantsOnline ? null : exactResult(problem);
         etProblem.setText("");
         if (emptyState.getParent() != null) chatList.removeView(emptyState);
         addUserBubble(problem);
@@ -1204,6 +1256,10 @@ public final class AiActivity extends AppCompatActivity {
         final LocalLlm llm = LocalLlm.get();
         replyArabic = arabicReply(problem);
         beginSolveUi();
+        if (engineOnline()) {
+            translateOnline(problem);
+            return;
+        }
         final String smart = Smart.solve(problem, replyArabic);
         if (smart != null) {
             showSolution(smart);
@@ -1247,14 +1303,17 @@ public final class AiActivity extends AppCompatActivity {
                 String reply = online.chat(url, key, model, translate, problem, 120);
                 Cmd c = Router.fromModelLine(clean(reply));
                 if (c != null) {
-                    line = clean(reply);
                     try {
-                        text = Renderer.render(SolverEngine.run(c), solverMsgs, replyArabic);
-                    } catch (Throwable t) {
-                        text = solverMsgs.get("err_unsupported");
+                        Solution sol = SolverEngine.run(c);
+                        if (!sol.failed) {
+                            text = Renderer.render(sol, solverMsgs, replyArabic);
+                            line = clean(reply);
+                        }
+                    } catch (Throwable ignored) {
                     }
-                } else {
-                    text = clean(online.chat(url, key, model, system, direct, 500));
+                }
+                if (text == null) {
+                    text = clean(online.chat(url, key, model, system, direct, 900));
                     if (text.isEmpty()) text = solverMsgs.get("cant_understand");
                 }
             } catch (Throwable t) {
@@ -1265,7 +1324,13 @@ public final class AiActivity extends AppCompatActivity {
             final String command = line;
             runOnUiThread(() -> {
                 onlineBusy = false;
-                if (failure != null && !userStopped && showLearned(problem)) return;
+                if (failure != null && !userStopped) {
+                    if (showLearned(problem)) return;
+                    String smart = Smart.solve(problem, replyArabic);
+                    if (smart != null) { showSolution(smart); return; }
+                    Cmd offline = Router.understand(problem);
+                    if (offline != null) { working = false; runSolver(offline); return; }
+                }
                 if (failure == null && !userStopped && shown != null
                         && !shown.equals(solverMsgs.get("cant_understand"))
                         && !shown.equals(solverMsgs.get("err_unsupported"))) {

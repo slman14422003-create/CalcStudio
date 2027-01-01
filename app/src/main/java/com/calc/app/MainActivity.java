@@ -570,6 +570,7 @@ public final class MainActivity extends AppCompatActivity {
         menuOverlay = overlay;
         menuBack.setEnabled(true);
         rootFrame.addView(overlay);
+        if (android.os.Build.VERSION.SDK_INT >= 31) animateBlur(true);
 
         card.setPivotX(alignRight ? cw : 0);
         card.setPivotY(0);
@@ -586,6 +587,7 @@ public final class MainActivity extends AppCompatActivity {
         if (ov == null) return;
         menuOverlay = null;
         menuBack.setEnabled(false);
+        if (android.os.Build.VERSION.SDK_INT >= 31) animateBlur(false);
         if (!animated) {
             rootFrame.removeView(ov);
             return;
@@ -600,7 +602,7 @@ public final class MainActivity extends AppCompatActivity {
     @RequiresApi(31)
     private void animateBlur(boolean on) {
         if (blurAnim != null) blurAnim.cancel();
-        final float to = on ? 14f : 0f;
+        final float to = on ? 28f : 0f;
         blurAnim = ValueAnimator.ofFloat(currentBlur, to);
         blurAnim.setDuration(260);
         blurAnim.addUpdateListener(a -> {
@@ -899,7 +901,7 @@ public final class MainActivity extends AppCompatActivity {
                 continue;
             }
             int style = styleFor(k);
-            final Button b = Ui.key(this, k, style, w, gapDp);
+            final Button b = Ui.key(this, k, style, w, 5);
             Ui.styleKey(b, style, compact);
             if (compact && style == R.style.KeyFunction && !k.equals("DEL") && !k.equals("AC") && !k.equals("%") && !k.equals("\u00b1")) {
                 b.setBackgroundResource(R.drawable.key_sci_bg);
@@ -919,7 +921,34 @@ public final class MainActivity extends AppCompatActivity {
             row.addView(b);
         }
         parent.addView(row);
+        capKeyHeight(row);
         return row;
+    }
+
+    /** Keys never get taller than wide: circles or horizontal capsules on every screen. */
+    private void capKeyHeight(final LinearLayout row) {
+        row.addOnLayoutChangeListener((v, l, t, r, b, ol, ot, or, ob) -> {
+            int cell = Integer.MAX_VALUE;
+            for (int i = 0; i < row.getChildCount(); i++) {
+                View key = row.getChildAt(i);
+                if (key instanceof Button && key.getWidth() > 0) cell = Math.min(cell, key.getWidth());
+            }
+            if (cell == Integer.MAX_VALUE) return;
+            int base = dp(5);
+            int free = b - t - row.getPaddingTop() - row.getPaddingBottom() - 2 * base;
+            final int margin = base + Math.max(0, (free - cell) / 2);
+            row.post(() -> {
+                for (int i = 0; i < row.getChildCount(); i++) {
+                    View key = row.getChildAt(i);
+                    if (!(key instanceof Button)) continue;
+                    LinearLayout.LayoutParams lp = (LinearLayout.LayoutParams) key.getLayoutParams();
+                    if (lp.topMargin == margin && lp.bottomMargin == margin) continue;
+                    lp.topMargin = margin;
+                    lp.bottomMargin = margin;
+                    key.setLayoutParams(lp);
+                }
+            });
+        });
     }
 
     private void decorateKey(Button b, String k, float weight, boolean compact) {

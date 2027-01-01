@@ -34,7 +34,7 @@
     <color name="key_op_soft_text">#FFFFFF</color>
     <color name="key_danger_soft">#FFE4E2</color>
     <color name="key_danger_text">#000000</color>
-    <color name="menu_bg">#EBF2F2F7</color>
+    <color name="menu_bg">#BFF2F2F7</color>
     <color name="menu_sep">#1F000000</color>
     <color name="menu_group_gap">#1A000000</color>
     <color name="menu_pressed">#14000000</color>

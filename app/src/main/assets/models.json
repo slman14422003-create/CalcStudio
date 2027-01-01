@@ -42,22 +42,6 @@
       ]
     },
     {
-      "id": "smollm2-360m",
-      "label": "SmolLM2 360M",
-      "tier": "small",
-      "url": "https://huggingface.co/litert-community/SmolLM2-360M-Instruct/resolve/main/SmolLM2_360M_instruct.litertlm",
-      "sizeMb": 356,
-      "ramMb": 800,
-      "template": "chatml",
-      "maxOutputTokens": 200,
-      "threads": 2,
-      "tools": false,
-      "idleReleaseSec": 30,
-      "do": [
-        "Keep every step under 15 words."
-      ]
-    },
-    {
       "id": "qwen3-06b",
       "label": "Qwen3 0.6B",
       "tier": "small",
@@ -82,47 +66,6 @@
       "threads": 3,
       "tools": false,
       "idleReleaseSec": 60
-    },
-    {
-      "id": "qwen25-15b",
-      "label": "Qwen2.5 1.5B",
-      "tier": "balanced",
-      "url": "https://huggingface.co/leuconoe/litert-lm-unity-quantized/resolve/main/qwen2.5-1.5b-instruct/Qwen2.5-1.5B-Instruct_wi4b64_ekv4096.litertlm",
-      "sizeMb": 790,
-      "ramMb": 1700,
-      "template": "chatml",
-      "maxOutputTokens": 300,
-      "threads": 3,
-      "tools": true,
-      "maxToolCalls": 3,
-      "idleReleaseSec": 60
-    },
-    {
-      "id": "olmo2-1b",
-      "label": "OLMo 2 1B",
-      "tier": "balanced",
-      "url": "https://huggingface.co/litert-community/OLMo-2-1B-Instruct/resolve/main/OLMo-2-1B-Instruct_q4_block32_ekv4096.litertlm",
-      "sizeMb": 930,
-      "ramMb": 1900,
-      "template": "chatml",
-      "maxOutputTokens": 300,
-      "threads": 3,
-      "tools": false,
-      "idleReleaseSec": 60
-    },
-    {
-      "id": "qwen3-17b",
-      "label": "Qwen3 1.7B",
-      "tier": "big",
-      "url": "https://huggingface.co/litert-community/Qwen3-1.7B/resolve/main/Qwen3_1.7B.litertlm",
-      "sizeMb": 2000,
-      "ramMb": 3000,
-      "template": "qwen3",
-      "maxOutputTokens": 400,
-      "threads": 4,
-      "tools": true,
-      "maxToolCalls": 4,
-      "idleReleaseSec": 90
     }
   ]
 }

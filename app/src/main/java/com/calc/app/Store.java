@@ -93,7 +93,7 @@ public final class Store {
     public void setAiEngine(int e) { prefs.edit().putInt(K_AI_ENGINE, e).apply(); }
 
     public String getOnlineProvider() { return prefs.getString(K_ON_PROVIDER, "groq"); }
-    public String getOnlineKey() { return secure.getString(K_ON_KEY, ""); }
+    public String getOnlineKey() { return KeyVault.open(secure.getString(K_ON_KEY, "")); }
     public String getOnlineModel() {
         String model = prefs.getString(K_ON_MODEL, "");
         switch (model) {
@@ -106,7 +106,7 @@ public final class Store {
     }
     public String getOnlineUrl() { return prefs.getString(K_ON_URL, ""); }
     public void setOnline(String provider, String key, String model, String url) {
-        secure.edit().putString(K_ON_KEY, key).apply();
+        secure.edit().putString(K_ON_KEY, KeyVault.seal(key)).apply();
         prefs.edit().putString(K_ON_PROVIDER, provider).putString(K_ON_MODEL, model).putString(K_ON_URL, url).apply();
     }
 
